@@ -50,6 +50,23 @@ public class EmployeeServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task IsEmailUniqueViolation_DetectsSqliteUniqueIndexError()
+    {
+        // Simulates two concurrent inserts that both passed the service's pre-check.
+        await using (var first = _database.CreateContext())
+        {
+            first.Employees.Add(new Models.Employee { FirstName = "X", LastName = "Y", Email = "race@example.com" });
+            await first.SaveChangesAsync();
+        }
+
+        await using var second = _database.CreateContext();
+        second.Employees.Add(new Models.Employee { FirstName = "X", LastName = "Y", Email = "race@example.com" });
+        var ex = await Assert.ThrowsAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(() => second.SaveChangesAsync());
+
+        Assert.True(EmployeeService.IsEmailUniqueViolation(ex));
+    }
+
+    [Fact]
     public async Task GetByIdAsync_Missing_ReturnsNull()
     {
         Assert.Null(await CreateService().GetByIdAsync(12345));

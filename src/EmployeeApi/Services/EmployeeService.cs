@@ -1,6 +1,7 @@
 using EmployeeApi.Data;
 using EmployeeApi.Dtos;
 using EmployeeApi.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace EmployeeApi.Services;
@@ -54,7 +55,7 @@ public class EmployeeService(AppDbContext db, ILogger<EmployeeService> logger, T
         };
 
         db.Employees.Add(employee);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(email, cancellationToken);
 
         logger.LogInformation("Created employee {EmployeeId}", employee.Id);
         return EmployeeResponse.FromEntity(employee);
@@ -81,7 +82,7 @@ public class EmployeeService(AppDbContext db, ILogger<EmployeeService> logger, T
         employee.HireDate = request.HireDate!.Value;
         employee.UpdatedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
 
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveChangesAsync(email, cancellationToken);
 
         logger.LogInformation("Updated employee {EmployeeId}", id);
         return EmployeeResponse.FromEntity(employee);
@@ -99,6 +100,24 @@ public class EmployeeService(AppDbContext db, ILogger<EmployeeService> logger, T
         logger.LogInformation("Deleted employee {EmployeeId}", id);
         return true;
     }
+
+    private async Task SaveChangesAsync(string email, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsEmailUniqueViolation(ex))
+        {
+            // A concurrent request inserted the same email between the uniqueness check and the save.
+            logger.LogWarning("Rejected duplicate employee email (unique constraint)");
+            throw new DuplicateEmailException(email);
+        }
+    }
+
+    internal static bool IsEmailUniqueViolation(DbUpdateException ex) =>
+        ex.InnerException is SqliteException { SqliteErrorCode: 19 } sqliteEx
+        && sqliteEx.Message.Contains("Employees.Email", StringComparison.Ordinal);
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 
