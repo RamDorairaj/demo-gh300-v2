@@ -1,0 +1,45 @@
+@EmployeeApi_HostAddress = http://localhost:5049
+
+GET {{EmployeeApi_HostAddress}}/api/employees
+Accept: application/json
+
+###
+
+POST {{EmployeeApi_HostAddress}}/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Lovelace",
+  "email": "ada@example.com",
+  "department": "Engineering",
+  "position": "Software Engineer",
+  "salary": 120000,
+  "hireDate": "2024-01-15"
+}
+
+###
+
+GET {{EmployeeApi_HostAddress}}/api/employees/1
+Accept: application/json
+
+###
+
+PUT {{EmployeeApi_HostAddress}}/api/employees/1
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Lovelace",
+  "email": "ada@example.com",
+  "department": "Engineering",
+  "position": "Principal Engineer",
+  "salary": 150000,
+  "hireDate": "2024-01-15"
+}
+
+###
+
+DELETE {{EmployeeApi_HostAddress}}/api/employees/1
+
+###
